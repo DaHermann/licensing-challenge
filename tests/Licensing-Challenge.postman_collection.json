@@ -1,0 +1,358 @@
+{
+  "info": {
+    "_postman_id": "licensing-challenge-v2",
+    "name": "Licensing Cloud Challenge",
+    "description": "Collection complete avec Tenant + License + Apps + Jobs + Tests securite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Create Tenant",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenantId\": \"acme\",\n  \"name\": \"ACME Corporation\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/tenants", "host": ["{{baseUrl}}"], "path": ["tenants"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('Tenant created', function () { pm.expect(pm.response.json().tenant).to.exist; });",
+            "pm.test('Has tenantId acme', function () { pm.expect(pm.response.json().tenant.tenantId).to.eql('acme'); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "02 - Create License",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenantId\": \"acme\",\n  \"name\": \"ACME Corporation\",\n  \"maxApps\": 2,\n  \"maxExecutionsPer24h\": 100,\n  \"validFrom\": \"2025-01-01T00:00:00Z\",\n  \"validTo\": \"2026-12-31T23:59:59Z\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/licenses", "host": ["{{baseUrl}}"], "path": ["licenses"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('Has token', function () { pm.expect(pm.response.json().token).to.exist; });",
+            "pm.test('Token is valid JWT', function () { pm.expect(pm.response.json().token).to.match(/^eyJ/); });",
+            "pm.test('maxApps is 2', function () { pm.expect(pm.response.json().maxApps).to.eql(2); });",
+            "pm.test('maxExecutionsPer24h is 100', function () { pm.expect(pm.response.json().maxExecutionsPer24h).to.eql(100); });",
+            "pm.environment.set('token', pm.response.json().token);",
+            "pm.environment.set('licenseId', pm.response.json().id);"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "03 - Register App 1 (ACCEPTED)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"E-commerce Platform\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('currentApps is 1', function () { pm.expect(pm.response.json().currentApps).to.eql(1); });",
+            "pm.environment.set('app1Id', pm.response.json().application.id);"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "04 - Register App 2 (ACCEPTED)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Blog API\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('currentApps is 2', function () { pm.expect(pm.response.json().currentApps).to.eql(2); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "05 - Register App 3 (REJECTED - maxApps limit)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"CRM System\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 403 Forbidden', function () { pm.response.to.have.status(403); });",
+            "pm.test('Message mentions app limit', function () { pm.expect(pm.response.json().message).to.match(/limit reached/i); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "06 - Create Job",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Generate Monthly Report\",\n  \"applicationId\": \"{{app1Id}}\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/jobs", "host": ["{{baseUrl}}"], "path": ["jobs"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('Job is PENDING', function () { pm.expect(pm.response.json().job.status).to.eql('PENDING'); });",
+            "pm.environment.set('jobId', pm.response.json().job.id);"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "07 - Start Job (ACCEPTED)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"jobId\": \"{{jobId}}\" }" },
+        "url": { "raw": "{{baseUrl}}/jobs/start", "host": ["{{baseUrl}}"], "path": ["jobs", "start"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('Job is RUNNING', function () { pm.expect(pm.response.json().job.status).to.eql('RUNNING'); });",
+            "pm.test('executionsToday is 1', function () { pm.expect(pm.response.json().executionsToday).to.eql(1); });",
+            "pm.test('remaining is 99', function () { pm.expect(pm.response.json().remaining).to.eql(99); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "08 - Get Tenant",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/tenants/acme", "host": ["{{baseUrl}}"], "path": ["tenants", "acme"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Has tenant', function () { pm.expect(pm.response.json().tenant).to.exist; });",
+            "pm.test('Has 2 apps', function () { pm.expect(pm.response.json().tenant.applications.length).to.eql(2); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "09 - Finish Job (COMPLETED)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"status\": \"COMPLETED\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/jobs/finish", "host": ["{{baseUrl}}"], "path": ["jobs", "finish"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('Job is COMPLETED', function () { pm.expect(pm.response.json().job.status).to.eql('COMPLETED'); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "10 - List Apps",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/apps", "host": ["{{baseUrl}}"], "path": ["apps"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Has 2 apps', function () { pm.expect(pm.response.json().applications.length).to.eql(2); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "11 - Invalid Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer invalid.token.here" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Hacked App\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": ["pm.test('Status 401', function () { pm.response.to.have.status(401); });"],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "12 - No Token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Anonymous App\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": ["pm.test('Status 401', function () { pm.response.to.have.status(401); });"],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "13 - Create Expired License",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenantId\": \"expired-client\",\n  \"maxApps\": 10,\n  \"maxExecutionsPer24h\": 1000,\n  \"validFrom\": \"2020-01-01T00:00:00Z\",\n  \"validTo\": \"2020-01-02T00:00:00Z\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/licenses", "host": ["{{baseUrl}}"], "path": ["licenses"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+            "pm.environment.set('expiredToken', pm.response.json().token);"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "14 - Use Expired Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{expiredToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Expired App\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 401', function () { pm.response.to.have.status(401); });",
+            "pm.test('Message says expired', function () { pm.expect(pm.response.json().message).to.match(/expired/i); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "15 - Revoke License",
+      "request": {
+        "method": "PATCH",
+        "url": { "raw": "{{baseUrl}}/licenses/{{licenseId}}/revoke", "host": ["{{baseUrl}}"], "path": ["licenses", "{{licenseId}}", "revoke"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Status is REVOKED', function () { pm.expect(pm.response.json().status).to.eql('REVOKED'); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "16 - Use Revoked Token",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Revoked App\" }" },
+        "url": { "raw": "{{baseUrl}}/apps/register", "host": ["{{baseUrl}}"], "path": ["apps", "register"] }
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Status 401', function () { pm.response.to.have.status(401); });",
+            "pm.test('Message says revoked', function () { pm.expect(pm.response.json().message).to.match(/revoked/i); });"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    }
+  ],
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000/api", "type": "string" }]
+}

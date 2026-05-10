@@ -1,0 +1,80 @@
+# Licensing Cloud Challenge - Test Scenario
+# Use with REST Client extension for VS Code
+
+@baseUrl = http://localhost:3000/api
+
+### Step 1: Create a license
+# @name createLicense
+POST {{baseUrl}}/licenses
+Content-Type: application/json
+
+{
+  "tenantId": "acme",
+  "name": "ACME Corporation",
+  "maxApps": 2,
+  "maxExecutionsPer24h": 100,
+  "validFrom": "2025-11-01T00:00:00Z",
+  "validTo": "2025-12-01T00:00:00Z",
+  "status": "ACTIVE"
+}
+
+### Step 2: Create app 1 (ACCEPTED)
+POST {{baseUrl}}/apps/register
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Application 1"
+}
+
+### Step 3: Create app 2 (ACCEPTED)
+POST {{baseUrl}}/apps/register
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Application 2"
+}
+
+### Step 4: Create app 3 (REJECTED - 403)
+POST {{baseUrl}}/apps/register
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Application 3"
+}
+
+### Step 5: Create a job
+# @name createJob
+POST {{baseUrl}}/jobs
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Test Job",
+  "applicationId": "APP_UUID_HERE"
+}
+
+### Step 6: Start job (ACCEPTED)
+POST {{baseUrl}}/jobs/start
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "jobId": "JOB_UUID_HERE"
+}
+
+### Step 7: Check quota
+GET {{baseUrl}}/jobs
+Authorization: Bearer {{createLicense.response.body.token}}
+
+### Step 8: Finish job
+POST {{baseUrl}}/jobs/finish
+Authorization: Bearer {{createLicense.response.body.token}}
+Content-Type: application/json
+
+{
+  "jobId": "JOB_UUID_HERE",
+  "status": "COMPLETED"
+}

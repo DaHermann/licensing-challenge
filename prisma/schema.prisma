@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(uuid())
+  tenantId  String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  licenses     License[]
+  applications Application[]
+  jobs         Job[]
+
+  @@map("tenants")
+}
+
+model License {
+  id                  String        @id @default(uuid())
+  tenantId            String        @map("tenant_id")
+  maxApps             Int           @map("max_apps")
+  maxExecutionsPer24h Int           @map("max_executions_per_24h")
+  validFrom           DateTime      @map("valid_from")
+  validTo             DateTime      @map("valid_to")
+  status              LicenseStatus @default(ACTIVE)
+  createdAt           DateTime      @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@index([validFrom, validTo])
+  @@map("licenses")
+}
+
+enum LicenseStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  EXPIRED
+}
+
+model Application {
+  id        String   @id @default(uuid())
+  name      String
+  tenantId  String   @map("tenant_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  jobs   Job[]
+
+  @@index([tenantId])
+  @@map("applications")
+}
+
+model Job {
+  id            String    @id @default(uuid())
+  name          String
+  applicationId String    @map("application_id")
+  tenantId      String    @map("tenant_id")
+  status        JobStatus @default(PENDING)
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id])
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@index([applicationId])
+  @@index([startedAt])
+  @@map("jobs")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model ExecutionLog {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  jobId      String   @map("job_id")
+  executedAt DateTime @default(now()) @map("executed_at")
+
+  @@index([tenantId, executedAt])
+  @@index([jobId])
+  @@map("execution_logs")
+}
