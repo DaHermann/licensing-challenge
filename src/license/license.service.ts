@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { LicenseStatus } from '@prisma/client';
@@ -8,9 +8,10 @@ import { CreateLicenseDto } from './dto/create-license.dto';
 
 @Injectable()
 export class LicenseService {
+
   constructor(
-    private prisma: PrismaService,
-    private jwt: JwtService,
+    @Inject(PrismaService) private prisma: PrismaService,
+    @Inject(JwtService) private jwt: JwtService,
   ) {}
 
   async create(dto: CreateLicenseDto){

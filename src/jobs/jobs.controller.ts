@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Body, Req, UseGuards, Inject } from '@nestjs/common';
 import { Request } from 'express';
 import { JobsService } from './jobs.service';
 import { CreateJobDto } from './dto/create-job.dto';
@@ -9,7 +9,7 @@ import { LicenseRequest } from '../auth/jwt.strategy';
 
 @Controller('jobs')
 export class JobsController {
-  constructor(private jobsService: JobsService) {}
+  constructor(@Inject(JobsService) private jobsService: JobsService) {}
 
   @UseGuards(LicenseGuard)
   @Post()

@@ -1,10 +1,12 @@
-import { Controller, Post, Get, Patch, Param, Body, Query } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Param, Body, Query, Inject } from '@nestjs/common';
 import { LicenseService } from './license.service';
 import { CreateLicenseDto } from './dto/create-license.dto';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('licenses')
 export class LicenseController {
-  constructor(private licenseService: LicenseService) {}
+  constructor(@Inject(LicenseService) private licenseService: LicenseService) {}
+
 
   @Post()
   async create(@Body() dto: CreateLicenseDto) {

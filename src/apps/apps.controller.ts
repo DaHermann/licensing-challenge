@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Body, Req, UseGuards, Inject } from '@nestjs/common';
 import { Request } from 'express';
 import { AppsService } from './apps.service';
 import { RegisterAppDto } from './dto/register-app.dto';
@@ -10,7 +10,7 @@ import { LicenseRequest } from '../auth/jwt.strategy';
  */
 @Controller('apps')
 export class AppsController {
-  constructor(private appsService: AppsService) {}
+  constructor(@Inject(AppsService) private appsService: AppsService) {}
 
   @UseGuards(LicenseGuard)
   @Post('register')

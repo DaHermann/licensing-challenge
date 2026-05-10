@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { LicenseRequest } from '../auth/jwt.strategy';
@@ -10,8 +10,8 @@ import { FinishJobDto } from './dto/finish-job.dto';
 @Injectable()
 export class JobsService {
   constructor(
-    private prisma: PrismaService,
-    private redis: RedisService,
+    @Inject(PrismaService) private prisma: PrismaService,
+    @Inject(RedisService) private redis: RedisService,
   ) {}
 
   async create(dto: CreateJobDto, license: LicenseRequest) {

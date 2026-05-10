@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, Inject, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LicenseRequest } from '../auth/jwt.strategy';
 import { RegisterAppDto } from './dto/register-app.dto';
@@ -9,7 +9,7 @@ import { RegisterAppDto } from './dto/register-app.dto';
  */
 @Injectable()
 export class AppsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private prisma: PrismaService) {}
 
   async register(dto: RegisterAppDto, license: LicenseRequest) {
     const app = await this.prisma.$transaction(async (tx) => {
