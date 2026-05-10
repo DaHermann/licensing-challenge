@@ -4,6 +4,9 @@ import { JobsController } from './jobs.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RedisModule } from '../redis/redis.module';
 
+/**
+ * Module de Job
+ */
 @Module({
   imports: [PrismaModule, RedisModule],
   controllers: [JobsController],

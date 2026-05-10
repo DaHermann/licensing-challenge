@@ -8,13 +8,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
     this.client = new Redis(redisUrl);
-    this.client.on('connect', () => console.log('Connected to Redis'));
-    this.client.on('error', (err) => console.error('Redis error:', err.message));
+    this.client.on('connect', () => console.log('Connecté à Redis'));
+    this.client.on('error', (err) => console.error('Erreur Redis :', err.message));
   }
 
   async onModuleDestroy() {
     await this.client.quit();
-    console.log('Disconnected from Redis');
+    console.log('Déconnecté de Redis');
   }
 
   getClient(): Redis {
@@ -36,7 +36,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
     const results = await pipeline.exec();
     if (!results) {
-      throw new Error('Redis pipeline failed');
+      throw new Error('Échec du pipeline Redis');
     }
     const currentCount = results[1][1] as number;
 

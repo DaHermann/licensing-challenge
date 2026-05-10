@@ -2,6 +2,11 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
+/**
+ * Strategy JWT pour l'authentification et l'aytorisation
+ */
+
+
 export interface LicenseJwtPayload {
   sub: string;
   tenantId: string;
@@ -23,6 +28,9 @@ export interface LicenseRequest {
   status: string;
 }
 
+/**
+ * Injection JWT avec le Secret
+ */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor() {
@@ -35,9 +43,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
+  /**
+   * Funtion pour la validation du token
+   * @param payload
+   */
   async validate(payload: LicenseJwtPayload): Promise<LicenseRequest> {
     if (payload.status !== 'ACTIVE') {
-      throw new UnauthorizedException(`License ${payload.status.toLowerCase()}. Operation blocked.`);
+      throw new UnauthorizedException(`Licence ${payload.status.toLowerCase()}. Opération bloquée.`);
     }
 
     const now = new Date();
@@ -45,11 +57,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     const validTo = new Date(payload.validTo);
 
     if (now < validFrom) {
-      throw new UnauthorizedException(`License not yet valid. Valid from ${payload.validFrom}`);
+      throw new UnauthorizedException(`Licence pas encore valide. Valide à partir du ${payload.validFrom}`);
     }
 
     if (now > validTo) {
-      throw new UnauthorizedException(`License expired since ${payload.validTo}`);
+      throw new UnauthorizedException(`Licence expirée depuis le ${payload.validTo}`);
     }
 
     return {

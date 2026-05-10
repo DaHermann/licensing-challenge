@@ -3,6 +3,9 @@ import { LicenseService } from './license.service';
 import { LicenseController } from './license.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
+/**
+ * Module de Licence
+ */
 @Module({
   imports: [PrismaModule],
   controllers: [LicenseController],

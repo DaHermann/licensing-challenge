@@ -7,6 +7,9 @@ import { CreateJobDto } from './dto/create-job.dto';
 import { StartJobDto } from './dto/start-job.dto';
 import { FinishJobDto } from './dto/finish-job.dto';
 
+/**
+ * Service des Jobs
+ */
 @Injectable()
 export class JobsService {
   constructor(
@@ -14,6 +17,11 @@ export class JobsService {
     @Inject(RedisService) private redis: RedisService,
   ) {}
 
+  /**
+   * Funtion pour la creation d'un job
+   * @param dto
+   * @param license
+   */
   async create(dto: CreateJobDto, license: LicenseRequest) {
     const app = await this.prisma.application.findFirst({
       where: {
@@ -23,7 +31,7 @@ export class JobsService {
     });
 
     if (!app) {
-      throw new NotFoundException(`Application ${dto.applicationId} not found or not authorized`);
+      throw new NotFoundException(`Application ${dto.applicationId} introuvable ou non autorisée`);
     }
 
     const tenant = await this.prisma.tenant.findUnique({
@@ -31,7 +39,7 @@ export class JobsService {
     });
 
     if (!tenant) {
-      throw new NotFoundException(`Tenant ${license.tenantId} not found`);
+      throw new NotFoundException(`Tenant ${license.tenantId} introuvable`);
     }
 
     const job = await this.prisma.job.create({
@@ -43,9 +51,14 @@ export class JobsService {
       },
     });
 
-    return { message: 'Job created (pending)', job };
+    return { message: 'Job créé (en attente)', job };
   }
 
+  /**
+   * Function pour demarrer un Job
+   * @param dto
+   * @param license
+   */
   async start(dto: StartJobDto, license: LicenseRequest) {
     const canExecute = await this.redis.canExecute(
       license.tenantId,
@@ -54,8 +67,8 @@ export class JobsService {
 
     if (!canExecute) {
       throw new ForbiddenException(
-        `Execution quota reached (${license.maxExecutionsPer24h} jobs / 24h). ` +
-        `Wait for executions to exit the sliding window, or upgrade your plan.`
+        `Quota d'exécutions atteint (${license.maxExecutionsPer24h} jobs / 24h). ` +
+        `Attendez que des exécutions sortent de la fenêtre glissante, ou passez à un plan supérieur.`
       );
     }
 
@@ -77,7 +90,7 @@ export class JobsService {
     const currentExecutions = await this.redis.getExecutionCount(license.tenantId);
 
     return {
-      message: 'Job started successfully',
+      message: 'Job démarré avec succès',
       job,
       executionsToday: currentExecutions,
       maxExecutions: license.maxExecutionsPer24h,
@@ -85,6 +98,11 @@ export class JobsService {
     };
   }
 
+  /**
+   * Function pour terminer un job
+   * @param dto
+   * @param license
+   */
   async finish(dto: FinishJobDto, license: LicenseRequest) {
     const existing = await this.prisma.job.findFirst({
       where: {
@@ -94,7 +112,7 @@ export class JobsService {
     });
 
     if (!existing) {
-      throw new NotFoundException(`Job ${dto.jobId} not found or not authorized`);
+      throw new NotFoundException(`Job ${dto.jobId} introuvable ou non autorisé`);
     }
 
     const job = await this.prisma.job.update({
@@ -106,11 +124,15 @@ export class JobsService {
     });
 
     return {
-      message: `Job finished with status ${dto.status}`,
+      message: `Job terminé avec le statut ${dto.status}`,
       job,
     };
   }
 
+  /**
+   * Function pour Lister les Job par licence
+   * @param license
+   */
   async listByTenant(license: LicenseRequest) {
     const tenant = await this.prisma.tenant.findUnique({
       where: { tenantId: license.tenantId },

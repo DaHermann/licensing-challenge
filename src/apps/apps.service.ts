@@ -5,12 +5,17 @@ import { RegisterAppDto } from './dto/register-app.dto';
 
 
 /**
- * Service des App
+ * Service permettant de gerer les applications
  */
 @Injectable()
 export class AppsService {
   constructor(@Inject(PrismaService) private prisma: PrismaService) {}
 
+  /**
+   * Function permettant de creer une licence
+   * @param dto
+   * @param license
+   */
   async register(dto: RegisterAppDto, license: LicenseRequest) {
     const app = await this.prisma.$transaction(async (tx) => {
       const tenant = await tx.$queryRawUnsafe<{ id: string }[]>(
@@ -19,7 +24,7 @@ export class AppsService {
       );
 
       if (!tenant || tenant.length === 0) {
-        throw new ForbiddenException(`Tenant ${license.tenantId} not found`);
+        throw new ForbiddenException(`Tenant ${license.tenantId} introuvable`);
       }
 
       const tenantUuid = tenant[0].id;
@@ -31,7 +36,7 @@ export class AppsService {
 
       if (currentApps >= license.maxApps) {
         throw new ForbiddenException(
-          `App limit reached (${license.maxApps}). You already have ${currentApps} app(s). Upgrade your plan to create more.`
+          `Limite d'applications atteinte (${license.maxApps}). Vous avez déjà ${currentApps} application(s). Passez à un plan supérieur pour en créer davantage.`
         );
       }
 
@@ -52,13 +57,17 @@ export class AppsService {
     });
 
     return {
-      message: 'Application registered successfully',
+      message: 'Application enregistrée avec succès',
       application: app,
       currentApps: totalApps,
       maxApps: license.maxApps,
     };
   }
 
+  /**
+   * Function renvoyant la licence
+   * @param license
+   */
   async listByTenant(license: LicenseRequest) {
     const tenant = await this.prisma.tenant.findUnique({
       where: { tenantId: license.tenantId },

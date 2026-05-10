@@ -3,7 +3,7 @@ import { PrismaClient, LicenseStatus } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding...');
+  console.log('Seeding en cours...');
 
   const tenant = await prisma.tenant.upsert({
     where: { tenantId: 'acme' },
@@ -28,7 +28,7 @@ async function main() {
     },
   });
 
-  console.log('Seed complete.');
+  console.log('Seed terminé.');
   await prisma.$disconnect();
 }
 

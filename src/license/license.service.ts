@@ -5,7 +5,9 @@ import { LicenseStatus } from '@prisma/client';
 import { CreateLicenseDto } from './dto/create-license.dto';
 
 
-
+/**
+ * Service de Licence
+ */
 @Injectable()
 export class LicenseService {
 
@@ -14,6 +16,10 @@ export class LicenseService {
     @Inject(JwtService) private jwt: JwtService,
   ) {}
 
+  /**
+   * Function Pour la creation d'une Licence
+   * @param dto
+   */
   async create(dto: CreateLicenseDto){
     const tenant = await this.prisma.tenant.upsert({
       where: { tenantId: dto.tenantId },
@@ -58,15 +64,23 @@ export class LicenseService {
     };
   }
 
+  /**
+   * Fonction pour trouver une Licence par son DTO
+   * @param id
+   */
   async findById(id: string) {
     const license = await this.prisma.license.findUnique({
       where: { id },
       include: { tenant: true },
     });
-    if (!license) throw new NotFoundException(`License ${id} not found`);
+    if (!license) throw new NotFoundException(`Licence ${id} introuvable`);
     return license;
   }
 
+  /**
+   * Fonction pour Trouver une licence par un Id proprietaire
+   * @param tenantId
+   */
   async findByTenant(tenantId: string) {
     return this.prisma.license.findMany({
       where: { tenant: { tenantId } },
@@ -74,6 +88,10 @@ export class LicenseService {
     });
   }
 
+  /**
+   * Function pour Revoker un licence
+   * @param id
+   */
   async revoke(id: string) {
     return this.prisma.license.update({
       where: { id },
